@@ -3647,6 +3647,55 @@ describe('createNamespaceResolver', () => {
     expect(value).toEqual(expected)
   })
 
+  it('should keep content:encoded when its prefix is bound to another namespace', () => {
+    const uris = [
+      'http://www.itunes.com/dtds/podcast-1.0.dtd',
+      'http://search.yahoo.com/mrss/',
+      'http://backend.userland.com/rss2',
+    ]
+
+    for (const uri of uris) {
+      const parse = createParser(['rss2'], ['*.content:encoded'])
+      const value = parse(
+        `<rss xmlns:content="${uri}"><content:encoded><b>Hi</b></content:encoded></rss>`,
+      )
+      const expected = { rss: { '@xmlns:content': uri, 'content:encoded': '<b>Hi</b>' } }
+
+      expect(value).toEqual(expected)
+    }
+  })
+
+  it('should keep content:encoded when the element itself binds its prefix to another namespace', () => {
+    const uri = 'http://www.itunes.com/dtds/podcast-1.0.dtd'
+    const parse = createParser()
+    const value = parse(`<rss><content:encoded xmlns:content="${uri}">Hi</content:encoded></rss>`)
+    const expected = {
+      rss: { 'content:encoded': { '#text': 'Hi', '@xmlns:content': uri } },
+    }
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should keep rdf:resource when its prefix is bound to another namespace', () => {
+    const uri = 'http://purl.org/dc/elements/1.1/'
+    const parse = createParser()
+    const value = parse(`<rss xmlns:rdf="${uri}"><link rdf:resource="https://example.com"/></rss>`)
+    const expected = {
+      rss: { '@xmlns:rdf': uri, link: { '@rdf:resource': 'https://example.com' } },
+    }
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should still canonicalize other names under a misbound prefix', () => {
+    const uri = 'http://www.itunes.com/dtds/podcast-1.0.dtd'
+    const parse = createParser()
+    const value = parse(`<rss xmlns:content="${uri}"><content:author>Jane</content:author></rss>`)
+    const expected = { rss: { '@xmlns:content': uri, 'itunes:author': 'Jane' } }
+
+    expect(value).toEqual(expected)
+  })
+
   it('should strip the prefix of a primary namespace', () => {
     const parse = createParser(['atom'])
     const value = parse(

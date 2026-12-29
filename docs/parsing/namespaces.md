@@ -63,6 +63,8 @@ feed.itunes?.author // "John Doe" - podcast: prefix normalized to itunes:
 feed.dc?.creator // "John Doe" - creator: prefix normalized to dc:
 ```
 
+The namespace URI decides what a prefix means, with two exceptions. `content:encoded` and `rdf:resource` keep their prefix even when a feed binds it to the URI of another namespace, because no other supported namespace defines these names.
+
 ## Namespace URI Tolerance
 
 Feedsmith accepts namespace URIs even when they don't exactly match the official specification. This makes it compatible with real-world feeds that may use variations:

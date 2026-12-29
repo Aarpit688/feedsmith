@@ -696,6 +696,11 @@ export const generateNamespaceAttrs = (
 
 const reservedPrefixes = ['xmlns', 'xml']
 
+// Some feeds bind the `content` or `rdf` prefix to the URI of another namespace. No other supported
+// namespace defines these two names, so the declared prefix is what tells their meaning and it wins
+// over the URI.
+const prefixBoundNames = new Set(['content:encoded', 'rdf:resource'])
+
 // Read from right after an `xmlns` token: an optional prefix, then the quoted value. An attribute
 // value cannot hold `<`, so a stray quote never reads past the next tag.
 const declarationValueRegex = /(?::[\w.-]*)?\s*=\s*(?:"([^"<]*)"|'([^'<]*)')/y
@@ -950,7 +955,7 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
 
       const prefix = lowered.slice(0, colonIndex)
 
-      if (reservedPrefixes.includes(prefix)) {
+      if (reservedPrefixes.includes(prefix) || prefixBoundNames.has(lowered)) {
         return lowered
       }
 
@@ -1000,7 +1005,7 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       const prefix = tagName.slice(0, colonIndex)
       const canonical = prefixMap.get(prefix)
 
-      if (canonical === undefined || canonical === prefix) {
+      if (canonical === undefined || canonical === prefix || prefixBoundNames.has(tagName)) {
         return tagName
       }
 
